@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Spotifly • Custom MP3 Player</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', 'Inter', system-ui, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #F9F300 0%, #1a1a00 40%, #000000 100%);
+            background-attachment: fixed;
+            padding: 2rem 1.5rem;
+            animation: gentleBreathing 8s infinite alternate;
+        }
+
+        @keyframes gentleBreathing {
+            0% { background: linear-gradient(135deg, #F9F300 0%, #1a1a00 40%, #000000 100%);}
+            100% { background: linear-gradient(135deg, #FFE600 0%, #2a2a00 45%, #0a0a0a 100%);}
+        }
+
+        /* partikel */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .particle {
+            position: absolute;
+            background: rgba(255, 220, 80, 0.4);
+            border-radius: 50%;
+            animation: floatParticle 12s infinite linear;
+        }
+        @keyframes floatParticle {
+            0% { transform: translateY(0) translateX(0); opacity: 0; }
+            50% { opacity: 0.6; }
+            100% { transform: translateY(-60px) translateX(40px); opacity: 0; }
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero {
+            text-align: center;
+            background: rgba(0,0,0,0.65);
+            backdrop-filter: blur(12px);
+            border-radius: 70px;
+            padding: 1.5rem;
+            border: 1px solid #F9F300;
+            margin-bottom: 2rem;
+        }
+        .hero h1 {
+            font-size: 3rem;
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .hero p {
+            color: #FFF2B5;
+        }
+
+        /* Panel tambah lagu */
+        .add-song-panel {
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(16px);
+            border-radius: 40px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid #F9F300;
+        }
+        .add-song-title {
+            color: #FFD966;
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .input-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .input-group input, .input-group textarea {
+            flex: 1;
+            background: #1e1e2a;
+            border: 1px solid #F9F300;
+            padding: 12px 18px;
+            border-radius: 40px;
+            color: #FFE484;
+            font-size: 0.9rem;
+            outline: none;
+        }
+        .input-group input::placeholder, .input-group textarea::placeholder {
+            color: #FFD966aa;
+        }
+        .btn-add {
+            background: #F9F300;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 40px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-add:hover {
+            background: #FFD700;
+            transform: scale(1.02);
+        }
+        .example-note {
+            color: #FFD966aa;
+            font-size: 0.8rem;
+            margin-top: 8px;
+        }
+        .example-note a {
+            color: #FFD700;
+            text-decoration: none;
+        }
+
+        /* daftar lagu */
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 2rem 0 1rem;
+            color: #FFE484;
+            font-size: 1.6rem;
+        }
+        .section-title span {
+            width: 10px;
+            height: 32px;
+            background: #F9F300;
+            border-radius: 10px;
+        }
+        .music-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .song-card {
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(12px);
+            border-radius: 28px;
+            padding: 1.2rem;
+            border: 1px solid rgba(255,215,0,0.6);
+            cursor: pointer;
+            transition: 0.2s;
+            position: relative;
+        }
+        .song-card:hover {
+            transform: translateY(-5px);
+            border-color: #F9F300;
+            box-shadow: 0 0 20px rgba(249,243,0,0.3);
+        }
+        .song-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #FFE484;
+            word-break: break-word;
+        }
+        .song-artist {
+            color: #ccc;
+            font-size: 0.85rem;
+            margin: 5px 0;
+        }
+        .song-url-preview {
+            font-size: 0.65rem;
+            color: #FFD966aa;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 8px;
+        }
+        .delete-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: rgba(0,0,0,0.6);
+            border: none;
+            color: #ff6666;
+            font-size: 1.1rem;
+            cursor: pointer;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .delete-btn:hover {
+            background: #ff4444;
+            color: white;
+        }
+        .speed-panel {
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255,215,0,0.4);
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+          .speed-btn {
+            background: #2a2a00;
+            border: none;
+            color: #FFD966;
+            padding: 4px 10px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            cursor: pointer;
+        }
+        .speed-btn.active {
+            background: #F9F300;
+            color: black;
+        }
+
+        /* Now playing bar */
+        .now-playing-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.95);
+            border-top: 3px solid #F9F300;
+            padding: 0.8rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+        .np-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .np-text h4 {
+            color: white;
+        }
+        .np-text p {
+            color: #FFD966;
+            font-size: 0.8rem;
+        }
+        audio {
+            height: 40px;
+            border-radius: 30px;
+            width: 260px;
+        }
+        button.ctrl {
+            background: #F9F300;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        footer {
+            margin-bottom: 90px;
+            text-align: center;
+            color: #FFD966aa;
+            padding: 2rem;
+            font-size: 0.8rem;
+        }
+        .empty-msg {
+            text-align: center;
+            color: #FFD966;
+            padding: 2rem;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+<div class="particles" id="particles"></div>
+<div class="container">
+    <div class="hero">
+        <h1>🎧 SPOTIFLY • CUSTOM MP3</h1>
+        <p>BY NABILL</p>
+    </div>
+
+    <!-- Panel untuk menambah lagu dengan link MP3 -->
+    <div class="add-song-panel">
+        <div class="add-song-title">
+            📌 TANDA UNTUK MENARUH LINK MP3
+        </div>
+        <div class="input-group">
+            <input type="text" id="songTitleInput" placeholder="Judul Lagu (contoh: Dan - Sheila on 7)">
+            <input type="text" id="artistInput" placeholder="Nama Artis (opsional)">
+        </div>
+        <div class="input-group">
+            <textarea id="mp3UrlInput" rows="2" placeholder="Masukkan LINK MP3 (URL file .mp3) ...&#10;Contoh: https://example.com/lagu.mp3"></textarea>
+            <button class="btn-add" id="addSongBtn">➕ Tambah Lagu</button>
+        </div>
+        <div class="example-note">
+            💡 Tips: Gunakan link MP3 publik (misal dari server pribadi, Google Drive raw link, atau file hosting). Contoh link demo (bisa dicoba): 
+            <a href="#" id="demoLink1">🎵 Contoh Lagu 1</a> | 
+            <a href="#" id="demoLink2">🎵 Contoh Lagu 2</a>
+            (Klik contoh akan otomatis mengisi form)
+        </div>
+    </div>
+
+    <div class="section-title"><span></span> 📋 DAFTAR LAGU (Klik untuk putar)</div>
+    <div class="music-grid" id="songsGrid"></div>
+    <footer>BY NABILL</footer>
+</div>
+
+<div class="now-playing-bar" id="nowPlayingBar">
+    <div class="np-info">
+        <div class="np-text">
+            <h4 id="npTitle">Belum ada lagu</h4>
+            <p id="npArtist">Klik kartu atau tambah lagu dulu</p>
+        </div>
+    </div>
+    <audio id="audioPlayer" controls></audio>
+    <div>
+        <span style="color:#FFD966;">Kecepatan: </span>
+        <button class="ctrl" id="speedDown">-0.25</button>
+        <span id="speedValue" style="color:white; margin:0 10px;">1.00x</span>
+        <button class="ctrl" id="speedUp">+0.25</button>
+    </div>
+</div>
+
+<script>
+    // Data lagu disimpan di localStorage agar tidak hilang setelah refresh
+    let songsList = [];
+
+    // Load dari localStorage
+    function loadSongs() {
+        const stored = localStorage.getItem('spotifly_songs');
+        if (stored) {
+            songsList = JSON.parse(stored);
+        } else {
+            // Data contoh biar tidak kosong (lagu demo dari Internet Archive - legal)
+            songsList = [
+                { id: Date.now() + 1, title: "Dan - Sheila on 7", artist: "Sheila on 7", url: "https://archive.org/download/sheila-on-7-dan/Sheila%20On%207%20-%20Dan.mp3" },
+                { id: Date.now() + 2, title: "Apocalypse - Cigarettes After Sex", artist: "Cigarettes After Sex", url: "https://archive.org/download/cas-apocalypse/Cigarettes%20After%20Sex%20-%20Apocalypse.mp3" }
+            ];
+            saveSongs();
+        }
+        renderSongs();
+    }
+
+    function saveSongs() {
+        localStorage.setItem('spotifly_songs', JSON.stringify(songsList));
+    }
+
+    // Render daftar lagu
+    function renderSongs() {
+        const grid = document.getElementById('songsGrid');
+        if (!songsList.length) {
+            grid.innerHTML = `<div class="empty-msg">🎵 Belum ada lagu. Tambahkan link MP3 di atas!</div>`;
+            return;
+        }
+        grid.innerHTML = '';
+        songsList.forEach((song, idx) => {
+            const card = document.createElement('div');
+            card.className = 'song-card';
+            card.setAttribute('data-id', song.id);
+            // preview URL
+            let shortUrl = song.url.length > 50 ? song.url.substring(0, 47) + '...' : song.url;
+            card.innerHTML = `
+                <button class="delete-btn" data-id="${song.id}">✖</button>
+                <div class="song-title">${escapeHtml(song.title)}</div>
+                <div class="song-artist">${song.artist ? escapeHtml(song.artist) : 'Artis tidak diketahui'}</div>
+                <div class="song-url-preview">🔗 ${shortUrl}</div>
+                <div class="speed-panel">
+                    <span style="color:#FFD966; font-size:0.7rem;">⏩ Speed:</span>
+                    <button class="speed-btn" data-speed="0.5">0.5x</button>
+                    <button class="speed-btn" data-speed="0.75">0.75x</button>
+                    <button class="speed-btn" data-speed="1.0">1x</button>
+                    <button class="speed-btn" data-speed="1.5">1.5x</button>
+                    <button class="speed-btn" data-speed="2.0">2x</button>
+                </div>
+            `;
+            // Event klik kartu (play lagu)
+            card.addEventListener('click', (e) => {
+                if (e.target.classList && (e.target.classList.contains('delete-btn') || e.target.classList.contains('speed-btn'))) return;
+                playSongByIdx(idx);
+            });
+            // Tombol speed
+            const speedBtns = card.querySelectorAll('.speed-btn');
+            const savedSpeed = localStorage.getItem(`speed_${song.id}`);
+            speedBtns.forEach(btn => {
+                const sp = parseFloat(btn.getAttribute('data-speed'));
+                if (savedSpeed && Math.abs(sp - parseFloat(savedSpeed)) < 0.01) {
+                    btn.classList.add('active');
+                } else if (!savedSpeed && sp === 1.0) {
+                    btn.classList.add('active');
+                }
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const newSpeed = parseFloat(btn.getAttribute('data-speed'));
+                    // Simpan speed untuk lagu ini
+                    localStorage.setItem(`speed_${song.id}`, newSpeed);
+                    // Jika lagu ini sedang diputar, ubah speed audio
+                    if (currentSongId === song.id && currentAudio) {
+                        currentAudio.playbackRate = newSpeed;
+                        currentSpeed = newSpeed;
+                        document.getElementById('speedValue').innerText = newSpeed.toFixed(2) + 'x';
+                    }
+                    speedBtns.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                });
+            });
+            // Tombol hapus
+            const delBtn = card.querySelector('.delete-btn');
+            delBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                deleteSong(song.id);
+            });
+            grid.appendChild(card);
+        });
+    }
+
+    function deleteSong(id) {
+        songsList = songsList.filter(s => s.id !== id);
+        saveSongs();
+        renderSongs();
+        // Jika lagu yang dihapus sedang diputar, hentikan
+        if (currentSongId === id) {
+            currentAudio.pause();
+            currentAudio.src = '';
+            currentSongId = null;
+            document.getElementById('npTitle').innerText = 'Lagu dihapus';
+            document.getElementById('npArtist').innerText = 'Pilih lagu lain';
+        }
+    }
+
+    function addSong(title, artist, url) {
+        if (!title.trim()) {
+            alert('Judul lagu wajib diisi!');
+            return false;
+        }
+              if (!url.trim() || !url.startsWith('http')) {
+            alert('Link MP3 harus valid dan dimulai dengan http:// atau https://');
+            return false;
+        }
+        // Cek apakah URL berakhiran .mp3 atau mengandung .mp3 (sederhana)
+        if (!url.includes('.mp3') && !url.includes('mp3')) {
+            if (!confirm('Link tidak berakhiran .mp3. Tetap tambahkan?')) return false;
+        }
+        const newSong = {
+            id: Date.now(),
+            title: title.trim(),
+            artist: artist.trim() || 'Tidak diketahui',
+            url: url.trim()
+        };
+        songsList.push(newSong);
+        saveSongs();
+        renderSongs();
+        return true;
+    }
+
+    // Audio player global
+    let currentAudio = document.getElementById('audioPlayer');
+    let currentSongId = null;
+    let currentSpeed = 1.0;
+
+    function playSongByIdx(idx) {
+        const song = songsList[idx];
+        if (!song) return;
+        currentSongId = song.id;
+        currentAudio.src = song.url;
+        currentAudio.load();
+        currentAudio.play().catch(err => {
+            alert('Gagal memutar. Pastikan link MP3 valid dan dapat diakses. Error: ' + err.message);
+        });
+        document.getElementById('npTitle').innerText = song.title;
+        document.getElementById('npArtist').innerText = song.artist;
+        // Ambil speed tersimpan
+        const savedSp = localStorage.getItem(`speed_${song.id}`);
+        const sp = savedSp ? parseFloat(savedSp) : 1.0;
+        currentAudio.playbackRate = sp;
+        currentSpeed = sp;
+        document.getElementById('speedValue').innerText = sp.toFixed(2) + 'x';
+    }
+
+    // Kontrol speed global
+    document.getElementById('speedUp').addEventListener('click', () => {
+        if (currentAudio.src) {
+            let newSpeed = Math.min(2.0, currentSpeed + 0.25);
+            currentAudio.playbackRate = newSpeed;
+            currentSpeed = newSpeed;
+            document.getElementById('speedValue').innerText = newSpeed.toFixed(2) + 'x';
+            if (currentSongId) localStorage.setItem(`speed_${currentSongId}`, newSpeed);
+        }
+    });
+    document.getElementById('speedDown').addEventListener('click', () => {
+        if (currentAudio.src) {
+            let newSpeed = Math.max(0.5, currentSpeed - 0.25);
+            currentAudio.playbackRate = newSpeed;
+            currentSpeed = newSpeed;
+            document.getElementById('speedValue').innerText = newSpeed.toFixed(2) + 'x';
+            if (currentSongId) localStorage.setItem(`speed_${currentSongId}`, newSpeed);
+        }
+    });
+
+    // Event untuk tombol tambah
+    document.getElementById('addSongBtn').addEventListener('click', () => {
+        const title = document.getElementById('songTitleInput').value;
+        const artist = document.getElementById('artistInput').value;
+        const url = document.getElementById('mp3UrlInput').value;
+        if (addSong(title, artist, url)) {
+            document.getElementById('songTitleInput').value = '';
+            document.getElementById('artistInput').value = '';
+            document.getElementById('mp3UrlInput').value = '';
+        }
+    });
+
+    // Contoh link demo (untuk memudahkan XSO mencoba)
+    document.getElementById('demoLink1').addEventListener('click', (e) => {
+        e.preventDefault();
+        document.getElementById('songTitleInput').value = 'Dan - Sheila on 7';
+        document.getElementById('artistInput').value = 'Sheila on 7';
+        document.getElementById('mp3UrlInput').value = 'https://archive.org/download/sheila-on-7-dan/Sheila%20On%207%20-%20Dan.mp3';
+    });
+    document.getElementById('demoLink2').addEventListener('click', (e) => {
+        e.preventDefault();
+        document.getElementById('songTitleInput').value = 'Apocalypse - Cigarettes After Sex';
+        document.getElementById('artistInput').value = 'Cigarettes After Sex';
+        document.getElementById('mp3UrlInput').value = 'https://archive.org/download/cas-apocalypse/Cigarettes%20After%20Sex%20-%20Apocalypse.mp3';
+    });
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    // Partikel
+    function createParticles() {
+        const container = document.getElementById('particles');
+        for (let i = 0; i < 80; i++) {
+            let p = document.createElement('div');
+            p.classList.add('particle');
+            let size = Math.random() * 5 + 2;
+            p.style.width = size + 'px';
+            p.style.height = size + 'px';
+            p.style.left = Math.random() * 100 + '%';
+            p.style.top = Math.random() * 100 + '%';
+            p.style.animationDuration = 5 + Math.random() * 12 + 's';
+            p.style.animationDelay = Math.random() * 8 + 's';
+            container.appendChild(p);
+        }
+    }
+    createParticles();
+
+    // Inisialisasi
+    loadSongs();
+</script>
+</body>
+</html>
